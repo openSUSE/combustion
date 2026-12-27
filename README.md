@@ -221,6 +221,13 @@ in a warning.
 /sysroot is unmounted and mounted again, so that the default subvolume gets
 reevaluated and directly booted into.
 
+Without transactional-update, the script runs in the root filesystem itself.
+The snapshot "After combustion configuration" is then taken by
+`combustion-snapshot.service`, after `firstboot.target`, so it includes the
+changes of the other first boot units (for example the encryption of the root
+disk). Such a unit must be `Before=firstboot.target` and
+`RequiredBy=firstboot.target`.
+
 Now, `initrd-parse-etc.service` can evaluate the final `/sysroot/etc/fstab` and
 create the matching `sysroot-FOO.mount` units which are started before switching
 into the root filesystem.

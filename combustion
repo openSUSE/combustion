@@ -146,6 +146,12 @@ if [ "${1-}" = "--complete" ]; then
 	complete=1
 fi
 
+# --snapshot: the snapshot after the first boot (firstboot.target)
+snapshot=0
+if [ "${1-}" = "--snapshot" ]; then
+	snapshot=1
+fi
+
 delete_resolv_conf=0
 
 cleanup() {
@@ -212,7 +218,7 @@ if ! [ -d "${config_dir}" ] && [ -n "${combustion_url}" ]; then
 	fi
 fi
 
-[ -d "${config_dir}" ] || exit 0
+[ "${snapshot}" -eq 1 ] || [ -d "${config_dir}" ] || exit 0
 
 # Make sure /sysroot is mounted
 systemctl start sysroot.mount
@@ -287,6 +293,18 @@ if [ -r /etc/resolv.conf ]; then
 	fi
 fi
 
+if [ "${snapshot}" -eq 1 ]; then
+	# Attempt to snapshot /etc if there's a separate config
+	if [ -e /etc/snapper/configs/etc ]; then
+		chroot /sysroot snapper --no-dbus -c etc create -d "After combustion configuration" --userdata "important=yes" || :
+	fi
+	# Only attempt to snapshot /sysroot if it can be written to
+	if [ -w /sysroot ]; then
+		chroot /sysroot snapper --no-dbus create -d "After combustion configuration" --userdata "important=yes" || :
+	fi
+	exit 0
+fi
+
 if [ -x /sysroot/usr/sbin/transactional-update ]; then
 	# t-u doesn't allow running arbitrary commands and
 	# also ignores the shell's exit code, so DIY.
@@ -329,14 +347,9 @@ else
 		echo "Command failed"
 		exit 1
 	fi
-	# Attempt to snapshot /etc if there's a separate config
-	if [ -e /etc/snapper/configs/etc ]; then
-		chroot /sysroot snapper --no-dbus -c etc create -d "After combustion configuration" --userdata "important=yes" || :
-	fi
-	# Only attempt to snapshot /sysroot if it can be written to
-	if [ -w /sysroot ]; then
-		chroot /sysroot snapper --no-dbus create -d "After combustion configuration" --userdata "important=yes" || :
-	fi
+	# combustion-snapshot.service takes it after firstboot.target
+	mkdir -p /run/combustion
+	: > /run/combustion/snapshot
 fi
 
 if [ "${complete}" -eq 1 ]; then

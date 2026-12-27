@@ -13,8 +13,9 @@ depends() {
 install() {
 	inst_simple "${moddir}/combustion.service" "${systemdsystemunitdir}/combustion.service"
 	inst_simple "${moddir}/combustion-prepare.service" "${systemdsystemunitdir}/combustion-prepare.service"
+	inst_simple "${moddir}/combustion-snapshot.service" "${systemdsystemunitdir}/combustion-snapshot.service"
 	inst_simple "${moddir}/combustion.rules" "/etc/udev/rules.d/70-combustion.rules"
-	$SYSTEMCTL -q --root "$initdir" enable combustion.service
+	$SYSTEMCTL -q --root "$initdir" enable combustion.service combustion-snapshot.service
 	inst_multiple awk chroot findmnt grep pkill rmdir systemd-detect-virt wc
 	inst_multiple -o base64 gzip vmware-rpctool
 	inst_simple "${moddir}/combustion" "/usr/bin/combustion"
