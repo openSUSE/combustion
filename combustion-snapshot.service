@@ -1,0 +1,18 @@
+[Unit]
+Description=Combustion snapshot
+DefaultDependencies=false
+ConditionPathExists=/run/combustion/snapshot
+Requires=initrd-root-device.target
+After=initrd-root-device.target
+# The snapshot includes the changes of the other first boot units
+After=firstboot.target
+Before=initrd-parse-etc.service
+Conflicts=initrd-switch-root.target umount.target
+Conflicts=dracut-emergency.service emergency.service emergency.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/combustion --snapshot
+
+[Install]
+WantedBy=firstboot.target
